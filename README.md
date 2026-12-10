@@ -19,6 +19,12 @@ These additions are supported:
 
 I make no guarantees on performance.  The extra hires display is always rendered whether it is visible or not (like the real device) and that likely takes more CPU.  So don't expect this to perform as well as the non-extended version.
 
+## Color
+
+The emulator can support either RGB or YUV color schemes but not both at the same time.  Test analog/digital color schemes using:
+
+      -VICIIkawaricolor <rgb|yuv>
+
 ## Debugging Kawari programs
 
 Use `x64sc`; the Kawari extensions are only in the cycle exact VIC-II.
@@ -37,8 +43,11 @@ a terminal and redirect it to a file if you want to keep it:
 
     x64sc ... > vice-log.txt
 
-`$FF` is a safe value to use: it does not change any Kawari register. (`$80`
-arms a developer hook; see below.)
+As on the real device, writing bit 7 to `$D03F` also locks the extensions,
+so the dump ends the program's Kawari session. Your program has to write
+`VIC2` to `$D03F` again before it uses the extensions; the monitor cannot do
+that for it (see below). Dump at the point you want to inspect, or when the
+program has finished with the extensions.
 
 To turn the last dump in a log into a 64K binary file:
 
@@ -83,10 +92,9 @@ Note also that `>` writes its bytes to consecutive addresses, so
 
 * Snapshots (`.vsf`) do not save the Kawari VRAM, registers or unlock state.
   After loading one, VRAM is not what it was when it was saved.
-* On the real device, bit 7 of `$D03F` disables the extensions. Here it is
-  used as an escape for developer hooks instead: writing `$80` and then `0`
-  or `1` to `$D03F` tries to load a file from a hard coded path into VRAM.
-  Avoid writing `$80` to `$D03F`.
+* Builds before 1.20 build 3 used bit 7 of `$D03F` as an escape for
+  developer hooks instead of disabling the extensions. Current builds
+  disable them, as the real device does.
 * Builds from before 1 October 2026 returned the values last written when
   `$D02F`-`$D034` were read while the extensions were locked. The real
   device, and current builds, return `$FF` for all Kawari registers until
