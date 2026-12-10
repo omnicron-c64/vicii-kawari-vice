@@ -134,7 +134,42 @@ if test x"$CROSS" != "xtrue"; then
   cp `ntldd -R $BUILDPATH/bin/x64sc.exe|gawk '/\\\\bin\\\\/{print $3;}'|cygpath -f -` $BUILDPATH/bin
   cd $MINGW_PREFIX
   cp bin/lib{lzma-5,rsvg-2-2,xml2-2}.dll $BUILDPATH/bin
-  cp --parents lib/gdk-pixbuf-2.0/2.*/loaders.cache lib/gdk-pixbuf-2.0/2.*/loaders/libpixbufloader-{png,svg,xpm}.dll $BUILDPATH
+  cp --parents lib/gdk-pixbuf-2.0/2.*/loaders.cache $BUILDPATH
+  # librsvg 2.58 renamed the SVG loader from libpixbufloader-svg.dll to
+  # pixbufloader_svg.dll. Without it GTK cannot load the SVG icons and
+  # aborts, for example when opening the About dialog.
+  for l in libpixbufloader-png libpixbufloader-xpm libpixbufloader-svg pixbufloader_svg; do
+    for f in lib/gdk-pixbuf-2.0/2.*/loaders/$l.dll; do
+      test -e "$f" && cp --parents "$f" $BUILDPATH
+    done
+  done
+  if ! ls $BUILDPATH/lib/gdk-pixbuf-2.0/2.*/loaders/*svg*.dll >/dev/null 2>&1; then
+    echo "error: no SVG gdk-pixbuf loader in $MINGW_PREFIX" >&2
+    exit 1
+  fi
+  # The loaders need DLLs that x64sc.exe itself does not (librsvg needs
+  # libxml2, whose DLL name changes between MSYS2 releases), so copy their
+  # dependencies too instead of relying on the fixed list above.
+  cp -u `ntldd -R $BUILDPATH/lib/gdk-pixbuf-2.0/2.*/loaders/*.dll|gawk '/\\\\bin\\\\/{print $3;}'|cygpath -f -` $BUILDPATH/bin
+  # The copied loaders.cache lists every loader MSYS2 has installed; keep
+  # only the entries for the loaders shipped above.
+  for c in $BUILDPATH/lib/gdk-pixbuf-2.0/2.*/loaders.cache; do
+    # Blocks are separated by blank lines; the comment header may share a
+    # block with the first entry, so split leading "#" lines off first.
+    gawk -v dir="`dirname $c`/loaders" 'BEGIN { RS = ""; ORS = "\n\n" }
+      { entry = $0; head = ""
+        while (entry ~ /^#/) {
+          line = entry; sub(/\n.*/, "", line); head = head line "\n"
+          if (index(entry, "\n") == 0) { entry = ""; break }
+          entry = substr(entry, index(entry, "\n") + 1)
+        }
+        if (head != "") printf "%s\n", head
+        if (entry == "") next
+        first = entry; sub(/\n.*/, "", first); gsub(/"/, "", first)
+        n = split(first, part, /\\+/)
+        if (system("test -e \"" dir "/" part[n] "\"") == 0) print entry }' $c > $c.tmp
+    mv $c.tmp $c
+  done
   # GTK3 accepts having only scalable icons,
   # which reduces the bindist size considerably.
   cp --parents -a share/icons/Adwaita/{index.*,scalable} $BUILDPATH
