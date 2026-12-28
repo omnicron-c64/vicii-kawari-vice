@@ -63,6 +63,7 @@ jobs:
           install: >-
             make git flex bison dos2unix texinfo
             mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-xa65
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-python
             mingw-w64-ucrt-x86_64-gtk3
