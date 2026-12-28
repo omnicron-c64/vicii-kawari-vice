@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export CONFIG_SHELL=/bin/bash
 root="$(cd "$(dirname "$0")/.." && pwd)"
 ui="${1:-headless}"
 case "$ui" in
@@ -12,10 +13,11 @@ mkdir -p "$build" "$root/release-output"
 cd "$build"
 # The upstream Texinfo file contains CRLF; its contributor parser requires LF.
 dos2unix "$root/doc/vice.texi"
+find "$root" -type f -name '*.sh' -exec chmod +x {} +
 bash "$root/configure" "${options[@]}" --disable-arch \
   --disable-dependency-tracking --disable-pdf-docs --disable-html-docs
-make -j2 -C src x64sc-program c1541-program ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
-make -j2 -C src/tools ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
+make -j2 -C src x64sc-program c1541-program SHELL=/bin/bash ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
+make -j2 -C src/tools SHELL=/bin/bash ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
 bash "$root/tests/kawari-raster-palette/run-render-test.sh" "$build"
 package="$build/vicii-kawari-vice-linux-x86_64-$ui"
 mkdir -p "$package/bin" "$package/data"
