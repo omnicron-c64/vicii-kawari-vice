@@ -10,6 +10,7 @@ case "$ui" in
 esac
 build="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/kawari-linux-release-$ui"
 mkdir -p "$build" "$root/release-output"
+trap 'if [ -f "$build/smoke.log" ]; then cat "$build/smoke.log"; cp "$build/smoke.log" "$root/release-output/linux-$ui-smoke.log"; fi' EXIT
 cd "$build"
 # The upstream Texinfo file contains CRLF; its contributor parser requires LF.
 dos2unix "$root/doc/vice.texi"
@@ -39,10 +40,11 @@ exec "$root/bin/x64sc" -directory "$root/data" "$@"
 WRAPPER
 chmod +x "$package/x64sc"
 for tool in c1541 petcat cartconv; do ln -sf "bin/$tool" "$package/$tool"; done
+printf 'quit\n' > "$build/smoke.mon"
 if [ "$ui" = gtk3 ]; then
-  xvfb-run -a "$package/x64sc" -default -sounddev dummy -limitcycles 1000000 > "$build/smoke.log" 2>&1
+  xvfb-run -a "$package/x64sc" -default -warp -sounddev dummy -moncommands "$build/smoke.mon" -initbreak ready -limitcycles 12000000 > "$build/smoke.log" 2>&1
 else
-  "$package/x64sc" -default -sounddev dummy -limitcycles 1000000 > "$build/smoke.log" 2>&1
+  "$package/x64sc" -default -warp -sounddev dummy -moncommands "$build/smoke.mon" -initbreak ready -limitcycles 12000000 > "$build/smoke.log" 2>&1
 fi
 tar -C "$build" -czf "$root/release-output/vicii-kawari-vice-linux-x86_64-$ui.tar.gz" "$(basename "$package")"
 cp "$build/smoke.log" "$root/release-output/linux-$ui-smoke.log"
