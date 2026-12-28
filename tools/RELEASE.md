@@ -1,43 +1,92 @@
 # Kawari release builds
 
-The `Linux release build` workflow runs on pushes to `release-build` and can
-also be started manually. It builds x86-64 headless and GTK3 versions on
-Ubuntu 22.04, runs the production scanline converter regression, launches each
-portable build, creates Debian packages with `dpkg-shlibdeps`, then installs
-and launches each Debian package. GUI checks run under Xvfb.
-
-Each job uploads a portable `.tar.gz`, an AMD64 `.deb`, and its smoke log.
-These packages contain `x64sc` and the `c1541`, `petcat`, and `cartconv` tools.
-Kawari extensions are implemented in `x64sc`.
-
-Install either or both packages with apt so dependencies are installed:
+The **Release builds** workflow builds and publishes all platforms when a tag
+matching `v<version>-kawari-build<number>` is pushed. Create the tag on a tested
+commit of `release-build`, which contains the workflow and release tooling:
 
 ```sh
-sudo apt install ./vicii-kawari-vice-gtk3_1.20+build7_amd64.deb
-sudo apt install ./vicii-kawari-vice-headless_1.20+build7_amd64.deb
+git switch release-build
+git pull --ff-only
+git tag v1.20-kawari-build8
+git push origin v1.20-kawari-build8
 ```
 
-The GTK3 package provides the **Kawari VICE** application launcher and
-`x64sc-kawari`, `c1541-kawari`, `petcat-kawari`, and `cartconv-kawari`.
-The headless package provides the same command names with `-headless` appended.
-Their binaries and ROM/data directories are separate, allowing both variants
-and the distribution's standard VICE package to coexist.
+Use the next unused build number. The version is read from the tag: for
+example, `v1.20-kawari-build8` produces Debian version `1.20+build8`. Build 7
+and other existing published releases are left unchanged. Re-running a
+completed tag workflow does not overwrite a published release. If an upload
+fails, the release stays a draft; a rerun resumes uploading before publishing.
 
-GTK3 supports the normal windowed interface and ALSA/PulseAudio. Headless is
-intended for scripts and automated emulation without a display server.
-The packages target Ubuntu 22.04 and compatible/newer AMD64 Debian-based systems;
-APT checks the actual library versions required by each binary. Compatibility
-with every Debian or Ubuntu release has not been tested.
+The workflow uses its built-in `GITHUB_TOKEN` with `contents: write` only in
+the publication job. No personal access token is required. All build and
+validation jobs must succeed before publication. A draft is created, every
+asset is uploaded and verified, then the release is published and marked latest.
 
-For a local Linux build, install the dependencies listed in the workflow,
-then run `bash tools/release-linux.sh headless` or
-`bash tools/release-linux.sh gtk3`. Outputs are placed in `release-output/`.
-The upstream `doc/vice.texi` is normalized from CRLF before its contributor
-header is generated. Use the same normalization when building on Windows.
+Every release contains eight assets:
 
-The Windows GTK3 build uses MSYS2 UCRT64 and `--disable-arch` for generic
-x86-64 compatibility. It includes GTK resources, OpenGL shaders, SVG image
-loaders, and their recursive DLL dependencies. Compile out of tree, run the
-converter regression against that build directory, and package only the fresh
-executables. Ship corresponding source, the build commit, and SHA-256 checksums
-alongside release binaries.
+- Windows x64 GTK3 ZIP with GTK runtime, SVG loaders and their recursive DLL
+  dependencies, resources, OpenGL shaders, ROM/data files and tools.
+- Linux x86-64 GTK3 and headless portable `.tar.gz` archives.
+- Separate AMD64 Debian packages for Linux GTK3 and headless.
+- Corresponding source archive, `verification.json`, and `SHA256SUMS.txt`.
+
+All packages contain `x64sc` and the `c1541`, `petcat`, and `cartconv` tools.
+Kawari extensions are implemented in `x64sc`.
+
+Pushes to `release-build` run the same build, test and bundle jobs without
+publishing. The artifact named `release-bundle` contains all eight files for
+review. These branch builds use preview version `1.20+build0`. Manual workflow
+runs can select a package version but never publish. Build 0 cannot be published.
+
+## Validation and platform details
+
+Windows builds on `windows-2022` using MSYS2 UCRT64. The workflow performs an
+out-of-tree build with generic x86-64 compilation (`--disable-arch`), links the
+production converter regression, then boots the stripped packaged executable
+in both RGB and YUV modes without MSYS2 on PATH. Only then is the ZIP produced.
+
+Linux builds on Ubuntu 22.04, runs the same converter regression, boots each
+portable build to BASIC, creates packages with `dpkg-shlibdeps`, installs them
+through APT, then boots the installed commands. GTK3 tests run under Xvfb.
+The packages target Ubuntu 22.04 and compatible/newer AMD64 Debian-based
+systems; APT checks their generated ABI dependencies. Compatibility with every
+Debian or Ubuntu release has not been tested.
+
+The bundle job checks that all three platform reports identify the same tag
+and source commit, contain every required package and passed check, and match
+the downloaded files' SHA-256 hashes. It archives the tagged source and generates
+the combined verification report and checksums. Automated release tests also
+check missing/corrupt packages, mismatched revisions, failed uploads and reruns.
+
+## Linux installation
+
+Install either or both Debian packages through APT:
+
+```sh
+sudo apt install ./vicii-kawari-vice-gtk3_1.20+build8_amd64.deb
+sudo apt install ./vicii-kawari-vice-headless_1.20+build8_amd64.deb
+```
+
+GTK3 provides the **Kawari VICE** application launcher, ALSA/PulseAudio support,
+and `x64sc-kawari`, `c1541-kawari`, `petcat-kawari`, and `cartconv-kawari`.
+Headless provides the same commands with `-headless` appended. Binaries and
+data live in separate directories, so both variants can coexist with standard
+VICE. For a portable archive, extract it and run `./x64sc`.
+
+## Local builds
+
+Install the dependencies listed in `.github/workflows/release.yml`. Set
+`KAWARI_RELEASE_TAG` to the desired tag before running the scripts:
+
+```sh
+export KAWARI_RELEASE_TAG=v1.20-kawari-build8
+bash tools/release-linux.sh headless
+bash tools/release-linux.sh gtk3
+# From an MSYS2 UCRT64 shell on Windows:
+bash tools/release-windows.sh
+```
+
+Outputs are written to `release-output/`. Windows exports the committed source
+with `git archive`, so commit local edits before building. The scripts normalize
+upstream's CRLF Texinfo file before generating the contributor header. Linux's
+installed-package check is performed by the workflow after local packaging.

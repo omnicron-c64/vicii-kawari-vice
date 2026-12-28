@@ -1,0 +1,112 @@
+name: Release builds
+on:
+  push:
+    branches: [release-build]
+    tags: ['v*-kawari-build*']
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: Package version for a build-only run (does not publish)
+        default: v1.20-kawari-build0
+        required: true
+permissions:
+  contents: read
+env:
+  KAWARI_RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version_tag || 'v1.20-kawari-build0' }}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ui: [headless, gtk3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test release tooling
+        run: |
+          python3 tools/release_version.py
+          python3 -m unittest discover -s tests/release -v
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential flex bison dos2unix texinfo xa65 libpng-dev libglib2.0-dev libreadline-dev zlib1g-dev libgtk-3-dev libglew-dev libasound2-dev libpulse-dev xvfb xauth
+      - name: Compile and test
+        run: bash tools/release-linux.sh ${{ matrix.ui }}
+      - name: Install and test Debian package
+        run: |
+          sudo apt-get install -y ./release-output/*.deb
+          printf 'quit\n' > "$RUNNER_TEMP/smoke-installed.mon"
+          if [ '${{ matrix.ui }}' = gtk3 ]; then
+            xvfb-run -a x64sc-kawari -default -warp -sounddev dummy -moncommands "$RUNNER_TEMP/smoke-installed.mon" -initbreak ready -limitcycles 12000000
+          else
+            x64sc-kawari-headless -default -warp -sounddev dummy -moncommands "$RUNNER_TEMP/smoke-installed.mon" -initbreak ready -limitcycles 12000000
+          fi
+          python3 tools/release_manifest.py release-output ${{ matrix.ui }} --installed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-linux-${{ matrix.ui }}
+          path: release-output/*
+          if-no-files-found: error
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Preserve LF in the checkout
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make git flex bison dos2unix texinfo
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-gtk3
+            mingw-w64-ucrt-x86_64-glew
+            mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
+      - name: Compile, package and test Windows GTK3
+        shell: msys2 {0}
+        run: bash tools/release-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-windows-gtk3
+          path: release-output/*
+          if-no-files-found: error
+  bundle:
+    needs: [linux, windows]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: platform-artifacts
+      - name: Verify packages and generate source and checksums
+        run: python3 tools/assemble-release.py platform-artifacts release-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: release-assets/*
+          if-no-files-found: error
+  publish:
+    needs: bundle
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-bundle
+          path: release-assets
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/publish-release.py release-assets

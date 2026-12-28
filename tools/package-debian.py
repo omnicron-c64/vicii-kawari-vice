@@ -3,11 +3,12 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from release_version import release_version
 
 portable, ui, output = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
 assert ui in ('headless', 'gtk3')
 name = 'vicii-kawari-vice-' + ui
-version = '1.20+build7'
+version = release_version()['debian']
 stage = portable.parent / ('deb-' + ui)
 library = stage / 'usr/lib' / name
 data = stage / 'usr/share' / name

@@ -1,0 +1,4 @@
+/release-output/
+/platform-artifacts/
+/release-assets/
+__pycache__/

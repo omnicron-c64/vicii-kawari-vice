@@ -49,3 +49,4 @@ fi
 tar -C "$build" -czf "$root/release-output/vicii-kawari-vice-linux-x86_64-$ui.tar.gz" "$(basename "$package")"
 cp "$build/smoke.log" "$root/release-output/linux-$ui-smoke.log"
 python3 "$root/tools/package-debian.py" "$package" "$ui" "$root/release-output"
+python3 "$root/tools/release_manifest.py" "$root/release-output" "$ui"
