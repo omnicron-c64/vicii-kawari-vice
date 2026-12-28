@@ -44,6 +44,9 @@ debian.mkdir(exist_ok=True)
                                f'Package: {name}\nArchitecture: amd64\nDescription: Kawari VICE\n')
 deps = subprocess.check_output(['dpkg-shlibdeps', '-O', *['-e'+str(p) for p in library.iterdir()]],
                                cwd=stage, text=True).strip().split('shlibs:Depends=', 1)[1]
+if ui == 'gtk3':
+    # SVG loaders are loaded at runtime, so ELF dependency scanning misses them.
+    deps += ', librsvg2-common'
 shutil.rmtree(debian)
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file()) // 1024
 (control / 'control').write_text(
