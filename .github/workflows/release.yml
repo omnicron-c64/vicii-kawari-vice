@@ -61,7 +61,7 @@ jobs:
           msystem: UCRT64
           update: true
           install: >-
-            make git flex bison dos2unix texinfo
+            make git flex bison dos2unix texinfo iconv icoutils perl
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-xa65
             mingw-w64-ucrt-x86_64-pkgconf
