@@ -1,4 +1,5 @@
 .github/workflows/*.yml text eol=lf
 tools/release*.sh text eol=lf
+tools/prepare-release*.sh text eol=lf
 tools/*release*.py text eol=lf
 tools/package-*.py text eol=lf

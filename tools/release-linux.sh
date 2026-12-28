@@ -17,6 +17,7 @@ dos2unix "$root/doc/vice.texi"
 find "$root" -type f -name '*.sh' -exec chmod +x {} +
 bash "$root/configure" "${options[@]}" --disable-arch \
   --disable-dependency-tracking --disable-pdf-docs --disable-html-docs
+bash "$root/tools/prepare-release-monitor.sh" "$root" "$build"
 make -j2 -C src x64sc-program c1541-program SHELL=/bin/bash ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
 make -j2 -C src/tools SHELL=/bin/bash ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
 bash "$root/tests/kawari-raster-palette/run-render-test.sh" "$build"

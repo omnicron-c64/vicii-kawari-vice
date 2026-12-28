@@ -88,5 +88,7 @@ bash tools/release-windows.sh
 
 Outputs are written to `release-output/`. Windows exports the committed source
 with `git archive`, so commit local edits before building. The scripts normalize
-upstream's CRLF Texinfo file before generating the contributor header. Linux's
-installed-package check is performed by the workflow after local packaging.
+upstream's CRLF Texinfo file before generating the contributor header, and
+generate the monitor lexer and parser together in the build tree so checkout
+timestamps cannot mix incompatible token headers. Linux's installed-package
+check is performed by the workflow after local packaging.

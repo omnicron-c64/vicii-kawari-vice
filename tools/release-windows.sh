@@ -16,6 +16,7 @@ cd "$build"
 bash "$source/configure" --host=x86_64-w64-mingw32 --build=x86_64-pc-msys \
   --enable-gtk3ui --disable-arch --disable-dependency-tracking \
   --disable-pdf-docs --disable-html-docs --without-alsa --without-pulse --without-oss
+bash "$root/tools/prepare-release-monitor.sh" "$source" "$build"
 make -j4 -C src x64sc-program c1541-program SHELL=/bin/bash ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
 make -j4 -C src/tools SHELL=/bin/bash ACLOCAL=true AUTOCONF=true AUTOHEADER=true AUTOMAKE=true
 bash "$source/tests/kawari-raster-palette/run-render-test.sh" "$build"
