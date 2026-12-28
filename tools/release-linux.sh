@@ -36,7 +36,7 @@ git -C "$root" rev-parse HEAD > "$package/BUILD-COMMIT.txt"
 cat > "$package/x64sc" <<'WRAPPER'
 #!/bin/sh
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec "$root/bin/x64sc" -directory "$root/data" "$@"
+exec "$root/bin/x64sc" "$@" -directory "$root/data"
 WRAPPER
 chmod +x "$package/x64sc"
 for tool in c1541 petcat cartconv; do ln -sf "bin/$tool" "$package/$tool"; done

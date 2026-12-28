@@ -24,7 +24,7 @@ suffix = '-kawari-headless' if ui == 'headless' else '-kawari'
 for tool in ('x64sc', 'c1541', 'petcat', 'cartconv'):
     wrapper = commands / (tool + suffix)
     options = f' -directory "/usr/share/{name}"' if tool == 'x64sc' else ''
-    wrapper.write_text(f'#!/bin/sh\nexec /usr/lib/{name}/{tool}{options} "$@"\n')
+    wrapper.write_text(f'#!/bin/sh\nexec /usr/lib/{name}/{tool} "$@"{options}\n')
     wrapper.chmod(0o755)
 if ui == 'gtk3':
     desktop = stage / 'usr/share/applications/vicii-kawari-vice.desktop'
