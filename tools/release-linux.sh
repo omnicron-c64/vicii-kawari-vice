@@ -21,7 +21,7 @@ package="$build/vicii-kawari-vice-linux-x86_64-$ui"
 mkdir -p "$package/bin" "$package/data"
 cp src/x64sc src/c1541 src/tools/petcat/petcat src/tools/cartconv/cartconv "$package/bin/"
 strip "$package"/bin/*
-for directory in C64 DRIVES PRINTER common; do
+for directory in C64 DRIVES PRINTER GLSL common; do
   cp -a "$root/data/$directory" "$package/data/"
 done
 if [ "$ui" = gtk3 ]; then
